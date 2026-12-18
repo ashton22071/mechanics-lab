@@ -1,0 +1,1469 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mechanics Lab — Lagrangian vs Newtonian</title>
+  <style>
+    :root {
+      --ink: #19211f;
+      --muted: #68736f;
+      --paper: #f4f1e8;
+      --panel: #fffdf7;
+      --line: #d8d7cd;
+      --green: #1b6f63;
+      --green-2: #a6cec4;
+      --orange: #e66a3c;
+      --yellow: #f2c84b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 10% 10%, rgba(255,255,255,.9), transparent 22rem),
+        linear-gradient(135deg, #ebe7da 0%, #f7f5ed 100%);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacMacSystemFont, "Segoe UI", sans-serif;
+    }
+    button, input { font: inherit; }
+    .shell {
+      width: min(1180px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 22px 0 28px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; }
+    .brand-mark {
+      width: 38px; height: 38px; border-radius: 50%;
+      border: 2px solid var(--ink);
+      display: grid; place-items: center;
+      position: relative;
+    }
+    .brand-mark::before {
+      content: ""; width: 20px; height: 2px; background: var(--ink);
+      transform: rotate(-38deg); position: absolute;
+    }
+    .brand-mark::after {
+      content: ""; width: 8px; height: 8px; border-radius: 50%;
+      background: var(--orange); position: absolute; right: 5px; bottom: 6px;
+    }
+    h1 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: 21px; letter-spacing: -.2px; }
+    .tag { color: var(--muted); font-size: 12px; margin-top: 2px; }
+    .level { display: flex; align-items: center; gap: 10px; }
+    .level-label { font-size: 12px; color: var(--muted); }
+    .dots { display: flex; gap: 5px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #d1d0c5; }
+    .dot.active { background: var(--orange); }
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(280px, .65fr);
+      gap: 14px;
+    }
+    .card {
+      background: rgba(255,253,247,.94);
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      box-shadow: 0 14px 34px rgba(49,53,45,.08);
+      overflow: hidden;
+    }
+    .stage-head {
+      height: 54px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      border-bottom: 1px solid var(--line);
+    }
+    .mode-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+    .tab {
+      border: 0; background: transparent; color: var(--muted);
+      padding: 7px 10px; border-radius: 7px; cursor: pointer;
+      font-weight: 700; font-size: 12px;
+    }
+    .tab.active { color: var(--ink); background: #ece9dc; }
+    .score { display: flex; align-items: baseline; gap: 7px; }
+    .score strong { font-family: Georgia, serif; font-size: 24px; }
+    .score span { color: var(--muted); font-size: 11px; }
+    .canvas-wrap { position: relative; height: 480px; background: #faf8ef; }
+    canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+    canvas:active { cursor: grabbing; }
+    .goal-chip {
+      position: absolute; top: 18px; left: 18px;
+      background: rgba(255,253,247,.92); border: 1px solid var(--line);
+      border-radius: 9px; padding: 9px 11px; font-size: 12px;
+      box-shadow: 0 6px 16px rgba(49,53,45,.06);
+      pointer-events: none;
+    }
+    .goal-chip b { color: var(--orange); }
+    .right { display: flex; flex-direction: column; gap: 14px; }
+    .panel { padding: 16px; }
+    .panel-title {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .panel-title h2 {
+      margin: 0; font-size: 12px; text-transform: uppercase;
+      letter-spacing: 1.2px;
+    }
+    .live { display: flex; align-items: center; gap: 6px; color: var(--green); font-size: 10px; font-weight: 800; }
+    .live::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #55a99a; box-shadow: 0 0 0 3px #dcece7; }
+    .equation {
+      border: 1px solid #dfddd2; border-radius: 10px;
+      background: #f7f5ec; padding: 11px 12px;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 15px; min-height: 49px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .equation-row { margin-top: 10px; }
+    .equation-row label {
+      display: block; color: var(--muted); font-size: 10px;
+      font-weight: 800; text-transform: uppercase; letter-spacing: .7px; margin-bottom: 5px;
+    }
+    .orange { color: var(--orange); }
+    .green { color: var(--green); }
+    .meters { display: grid; gap: 9px; margin-top: 13px; }
+    .meter-head { display: flex; justify-content: space-between; font-size: 11px; }
+    .meter-head span:last-child { font-variant-numeric: tabular-nums; color: var(--muted); }
+    .track { height: 6px; border-radius: 99px; background: #e6e4da; overflow: hidden; }
+    .fill { height: 100%; border-radius: 99px; transition: width .08s linear; }
+    .fill.ke { background: var(--orange); }
+    .fill.pe { background: var(--green); }
+    .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+    .btn {
+      border: 1px solid var(--line); border-radius: 9px;
+      height: 40px; background: #fffdf7; color: var(--ink);
+      font-weight: 800; font-size: 12px; cursor: pointer;
+      transition: transform .12s ease, background .12s ease;
+    }
+    .btn:hover { background: #f1eee2; }
+    .btn:active { transform: translateY(1px); }
+    .btn.primary { border-color: var(--green); background: var(--green); color: white; }
+    .btn.primary:hover { background: #155e54; }
+    .hint {
+      margin-top: 11px; color: var(--muted); font-size: 11px;
+      line-height: 1.45; text-align: center;
+    }
+    .legend { display: flex; gap: 12px; margin-top: 12px; }
+    .legend-item { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: 10px; }
+    .key { width: 16px; height: 2px; }
+    .key.solid { background: var(--orange); }
+    .key.dashed { border-top: 2px dashed var(--green); }
+    .key.gravity { background: #26302d; }
+    .key.tension { background: var(--green); }
+    .key.drag { background: var(--orange); }
+    .force-readout {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: 11px;
+    }
+    .force-stat {
+      border: 1px solid #dfddd2;
+      border-radius: 8px;
+      background: #faf8ef;
+      padding: 7px 6px;
+      text-align: center;
+    }
+    .force-stat label {
+      display: block;
+      color: var(--muted);
+      font-size: 8px;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+    .force-stat output {
+      display: block;
+      margin-top: 3px;
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+    }
+    #forceChart {
+      display: block;
+      width: 100%;
+      height: 96px;
+      margin-top: 8px;
+      border: 1px solid #dfddd2;
+      border-radius: 8px;
+      background: #faf8ef;
+    }
+    .settings { display: grid; gap: 9px; margin-top: 12px; }
+    .setting { display: grid; grid-template-columns: 74px 1fr 42px; align-items: center; gap: 7px; }
+    .setting label { color: var(--muted); font-size: 10px; font-weight: 800; text-transform: uppercase; }
+    .setting output { font-size: 10px; text-align: right; font-variant-numeric: tabular-nums; color: var(--ink); }
+    input[type="range"] { width: 100%; accent-color: var(--green); height: 3px; }
+    @media (max-width: 860px) {
+      .layout { grid-template-columns: 1fr; }
+      .canvas-wrap { height: 430px; }
+      .right { display: grid; grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 580px) {
+      .shell { width: min(100% - 20px, 1180px); padding-top: 12px; }
+      .level-label { display: none; }
+      .canvas-wrap { height: 390px; }
+      .right { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div class="brand">
+        <div class="brand-mark"></div>
+        <div>
+          <h1>Mechanics Lab</h1>
+          <div class="tag">Lagrangian & Newtonian dynamics</div>
+        </div>
+      </div>
+      <div class="level">
+        <div class="level-label">Challenge</div>
+        <div class="dots" id="dots">
+          <span class="dot active"></span><span class="dot"></span><span class="dot"></span>
+        </div>
+      </div>
+    </header>
+
+    <section class="layout">
+      <div class="card">
+        <div class="stage-head">
+          <div class="mode-tabs">
+            <button class="tab active" data-view="both">Both</button>
+            <button class="tab" data-view="force">Newtonian</button>
+            <button class="tab" data-view="energy">Lagrangian</button>
+            <button class="tab" data-view="double">Double pendulum</button>
+            <button class="tab" data-view="spring">Double spring pendulum</button>
+            <button class="tab" data-view="triple">Triple spring pendulum</button>
+          </div>
+          <div class="score"><strong id="score">0</strong><span>points</span></div>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="game"></canvas>
+          <div class="goal-chip" id="goalChip">Catch the <b>amber target</b></div>
+        </div>
+      </div>
+
+      <aside class="right">
+        <div class="card panel">
+          <div class="panel-title">
+            <h2>Live equations</h2>
+            <div class="live">SOLVING</div>
+          </div>
+          <div class="equation-row">
+            <label>Newtonian · force</label>
+            <div class="equation"><span><i>m</i>g sin θ + <i>m</i>ℓθ̈ = 0</span></div>
+          </div>
+          <div class="equation-row">
+            <label>Lagrangian · energy</label>
+            <div class="equation"><span><i>L</i> = T − V = <span class="green">½mℓ²θ̇²</span> − <span class="orange">mgℓ(1−cosθ)</span></span></div>
+          </div>
+          <div class="meters">
+            <div>
+              <div class="meter-head"><span>Kinetic <b class="orange">T</b></span><span id="kinetic">0.00 J</span></div>
+              <div class="track"><div class="fill ke" id="keBar"></div></div>
+            </div>
+            <div>
+              <div class="meter-head"><span>Potential <b class="green">V</b></span><span id="potential">0.00 J</span></div>
+              <div class="track"><div class="fill pe" id="peBar"></div></div>
+            </div>
+            <div>
+              <div class="meter-head"><span>Air + bearing loss</span><span id="lost">0.00 J</span></div>
+              <div class="track"><div class="fill" id="lostBar" style="background:#9b9b91"></div></div>
+            </div>
+          </div>
+          <div class="force-readout">
+            <div class="force-stat"><label>Weight W</label><output id="weightForce">0.00 N</output></div>
+            <div class="force-stat"><label id="tensionLabel">Tension T</label><output id="tensionForce">0.00 N</output></div>
+            <div class="force-stat"><label>Drag R</label><output id="dragForce">0.00 N</output></div>
+          </div>
+          <canvas id="forceChart" aria-label="Force history chart"></canvas>
+        </div>
+
+        <div class="card panel">
+          <div class="panel-title">
+            <h2>Experiment</h2>
+            <div class="live" id="status">READY</div>
+          </div>
+          <div class="controls">
+            <button class="btn" id="reset">Reset</button>
+            <button class="btn primary" id="release">Release</button>
+          </div>
+          <div class="settings">
+            <div class="setting">
+              <label for="gravity">Gravity</label>
+              <input id="gravity" type="range" min="1.62" max="24" step="0.01" value="9.81" />
+              <output id="gravityOut">9.81</output>
+            </div>
+            <div class="setting">
+              <label for="damping">Damping</label>
+              <input id="damping" type="range" min="0" max="0.25" step="0.005" value="0.015" />
+              <output id="dampingOut">0.015</output>
+            </div>
+            <div class="setting">
+              <label for="air">Air drag</label>
+              <input id="air" type="range" min="0" max="0.12" step="0.002" value="0.018" />
+              <output id="airOut">0.018</output>
+            </div>
+            <div class="setting">
+              <label for="linkLength">Length</label>
+              <input id="linkLength" type="range" min="1.2" max="2.2" step="0.05" value="1.7" />
+              <output id="linkOut">1.70 m</output>
+            </div>
+            <div class="setting">
+              <label for="springK">Spring k</label>
+              <input id="springK" type="range" min="2" max="80" step="1" value="18" />
+              <output id="springOut">18 N/m</output>
+            </div>
+          </div>
+          <div class="hint" id="hint">Drag the bob, then release it to build a path.</div>
+          <div class="legend">
+            <div class="legend-item"><span class="key gravity"></span>Weight</div>
+            <div class="legend-item"><span class="key tension"></span>Tension / spring</div>
+            <div class="legend-item"><span class="key drag"></span>Air/bearing</div>
+            <div class="legend-item"><span class="key dashed"></span>Bob trajectory</div>
+          </div>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <script>
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+    const resetBtn = document.getElementById('reset');
+    const releaseBtn = document.getElementById('release');
+    const statusEl = document.getElementById('status');
+    const hintEl = document.getElementById('hint');
+    const scoreEl = document.getElementById('score');
+    const keBar = document.getElementById('keBar');
+    const peBar = document.getElementById('peBar');
+    const kineticEl = document.getElementById('kinetic');
+    const potentialEl = document.getElementById('potential');
+    const lostEl = document.getElementById('lost');
+    const lostBar = document.getElementById('lostBar');
+    const goalChip = document.getElementById('goalChip');
+    const weightForceEl = document.getElementById('weightForce');
+    const tensionForceEl = document.getElementById('tensionForce');
+    const tensionLabel = document.getElementById('tensionLabel');
+    const dragForceEl = document.getElementById('dragForce');
+    const forceChart = document.getElementById('forceChart');
+    const forceCtx = forceChart.getContext('2d');
+    const dots = [...document.querySelectorAll('.dot')];
+
+    let width = 0;
+    let height = 0;
+    let dpr = 1;
+    let pivot = { x: 0, y: 72 };
+    let length = 170;
+    let theta = -0.82;
+    let omega = 0;
+    let theta2 = 0.72;
+    let omega2 = 0;
+    let theta3 = -0.48;
+    let omega3 = 0;
+    let running = false;
+    let dragging = false;
+    let score = 0;
+    let challenge = 0;
+    let targetTheta = 1.05;
+    let targetTheta2 = -0.95;
+    let caught = false;
+    let view = 'both';
+    let trail = [];
+    let lastTime = performance.now();
+    let gravity = 9.81;
+    let damping = 0.015;
+    let airDrag = 0.018;
+    let physicalLength = 1.7;
+    let initialEnergy = 0;
+    let elapsedTime = 0;
+    let forceHistory = [];
+    let lastForceSample = -1;
+    let springConstant = 18;
+    let springRadius = 1.7;
+    let springVelocity = 0;
+    let pivotSpringRadius = 1.7;
+    let pivotSpringVelocity = 0;
+
+    const challengeTargets = [1.05, -1.18, 0.72];
+
+    function resize() {
+      const rect = canvas.getBoundingClientRect();
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = rect.width;
+      height = rect.height;
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      length = Math.min(230, height * 0.49);
+      pivot = { x: width * 0.5, y: 70 };
+    }
+
+    function bobPosition() {
+      if (view === 'double') return secondBobPosition();
+      if (view === 'triple') return thirdBobPosition();
+      if (view === 'triple') {
+        const L = physicalLength * 0.62;
+        tension = Math.abs(springConstant * (springRadius - physicalLength));
+        drag = L * (
+          Math.abs(damping * omega + airDrag * omega * Math.abs(omega))
+          + Math.abs(damping * omega2 + airDrag * omega2 * Math.abs(omega2))
+          + Math.abs(damping * omega3 + airDrag * omega3 * Math.abs(omega3))
+        );
+      } else if (view === 'spring') {
+        return springSecondBobPosition();
+      }
+      return {
+        x: pivot.x + length * Math.sin(theta),
+        y: pivot.y + length * Math.cos(theta)
+      };
+    }
+
+    function springSecondBobPosition() {
+      const first = firstBobPosition();
+        return {
+          x: first.x + length * 0.62 * (springRadius / physicalLength) * Math.sin(theta2),
+          y: first.y + length * 0.62 * (springRadius / physicalLength) * Math.cos(theta2)
+        };
+    }
+
+    function firstBobPosition() {
+      if (view === 'triple') {
+        return {
+          x: pivot.x + length * 0.62 * (pivotSpringRadius / physicalLength) * Math.sin(theta),
+          y: pivot.y + length * 0.62 * (pivotSpringRadius / physicalLength) * Math.cos(theta)
+        };
+      }
+      return {
+        x: pivot.x + length * 0.62 * Math.sin(theta),
+        y: pivot.y + length * 0.62 * Math.cos(theta)
+      };
+    }
+
+    function secondBobPosition() {
+      const first = firstBobPosition();
+      return {
+        x: first.x + length * 0.62 * Math.sin(theta2),
+        y: first.y + length * 0.62 * Math.cos(theta2)
+      };
+    }
+
+    function thirdBobPosition() {
+      const second = secondBobPosition();
+      const thirdLength = view === 'triple'
+        ? length * 0.62 * (springRadius / physicalLength)
+        : length * 0.62;
+      return {
+        x: second.x + thirdLength * Math.sin(theta3),
+        y: second.y + thirdLength * Math.cos(theta3)
+      };
+    }
+
+    function targetPosition() {
+      if (view === 'double') {
+        const firstTarget = {
+          x: pivot.x + length * 0.62 * Math.sin(targetTheta),
+          y: pivot.y + length * 0.62 * Math.cos(targetTheta)
+        };
+        return {
+          x: firstTarget.x + length * 0.62 * Math.sin(targetTheta2),
+          y: firstTarget.y + length * 0.62 * Math.cos(targetTheta2)
+        };
+      }
+      return {
+        x: pivot.x + length * Math.sin(targetTheta),
+        y: pivot.y + length * Math.cos(targetTheta)
+      };
+    }
+
+    function setAngleFromPointer(event) {
+      const rect = canvas.getBoundingClientRect();
+      const x = event.clientX - rect.left;
+      const y = event.clientY - rect.top;
+      if (view === 'triple') {
+        if (dragging === 'third') {
+          const second = secondBobPosition();
+          theta3 = Math.max(-2.25, Math.min(2.25, Math.atan2(x - second.x, y - second.y)));
+          springRadius = Math.max(1.05, Math.min(2.8, physicalLength * Math.hypot(x - second.x, y - second.y) / (length * 0.62)));
+          omega3 = 0;
+        } else if (dragging === 'second') {
+          const first = firstBobPosition();
+          theta2 = Math.max(-2.25, Math.min(2.25, Math.atan2(x - first.x, y - first.y)));
+          omega2 = 0;
+        } else {
+          theta = Math.max(-2.25, Math.min(2.25, Math.atan2(x - pivot.x, y - pivot.y)));
+          pivotSpringRadius = Math.max(1.05, Math.min(2.8, physicalLength * Math.hypot(x - pivot.x, y - pivot.y) / (length * 0.62)));
+          omega = 0;
+          pivotSpringVelocity = 0;
+        }
+      } else if (view === 'spring') {
+        if (dragging === 'second') {
+          const first = firstBobPosition();
+          theta2 = Math.max(-2.25, Math.min(2.25, Math.atan2(x - first.x, y - first.y)));
+          springRadius = Math.max(1.05, Math.min(2.8, physicalLength * Math.hypot(x - first.x, y - first.y) / (length * 0.62)));
+          omega2 = 0;
+          springVelocity = 0;
+        } else {
+          theta = Math.max(-2.25, Math.min(2.25, Math.atan2(x - pivot.x, y - pivot.y)));
+          omega = 0;
+        }
+      } else if (dragging === 'second') {
+        const first = firstBobPosition();
+        theta2 = Math.max(-2.25, Math.min(2.25, Math.atan2(x - first.x, y - first.y)));
+        omega2 = 0;
+      } else {
+        theta = Math.max(-2.25, Math.min(2.25, Math.atan2(x - pivot.x, y - pivot.y)));
+        omega = 0;
+      }
+      trail = [];
+    }
+
+    canvas.addEventListener('pointerdown', event => {
+      if (running) return;
+      const bob = bobPosition();
+      const firstBob = firstBobPosition();
+      const secondBob = view === 'triple' ? secondBobPosition() : null;
+      const thirdBob = view === 'triple' ? thirdBobPosition() : null;
+      const rect = canvas.getBoundingClientRect();
+      const x = event.clientX - rect.left;
+      const y = event.clientY - rect.top;
+      if (view === 'triple' && Math.hypot(x - thirdBob.x, y - thirdBob.y) < 38) {
+        dragging = 'third';
+        canvas.setPointerCapture(event.pointerId);
+      } else if (view === 'triple' && Math.hypot(x - secondBob.x, y - secondBob.y) < 38) {
+        dragging = 'second';
+        canvas.setPointerCapture(event.pointerId);
+      } else if (view === 'triple' && Math.hypot(x - firstBob.x, y - firstBob.y) < 38) {
+        dragging = 'first';
+        canvas.setPointerCapture(event.pointerId);
+      } else if (view === 'spring' && Math.hypot(x - bob.x, y - bob.y) < 38) {
+        dragging = 'second';
+        canvas.setPointerCapture(event.pointerId);
+      } else if (view === 'spring' && Math.hypot(x - firstBob.x, y - firstBob.y) < 38) {
+        dragging = 'first';
+        canvas.setPointerCapture(event.pointerId);
+      } else if (view === 'double' && Math.hypot(x - bob.x, y - bob.y) < 38) {
+        dragging = 'second';
+        canvas.setPointerCapture(event.pointerId);
+      } else if (view === 'double' && Math.hypot(x - firstBob.x, y - firstBob.y) < 38) {
+        dragging = 'first';
+        canvas.setPointerCapture(event.pointerId);
+      } else if (Math.hypot(x - bob.x, y - bob.y) < 38) {
+        dragging = 'single';
+        canvas.setPointerCapture(event.pointerId);
+      }
+    });
+    canvas.addEventListener('pointermove', event => {
+      if (dragging) setAngleFromPointer(event);
+    });
+    canvas.addEventListener('pointerup', () => { dragging = false; });
+    canvas.addEventListener('pointercancel', () => { dragging = false; });
+
+    resetBtn.addEventListener('click', () => reset(false));
+    releaseBtn.addEventListener('release', () => {});
+    document.getElementById('gravity').addEventListener('input', event => {
+      gravity = Number(event.target.value);
+      document.getElementById('gravityOut').textContent = gravity.toFixed(2);
+    });
+    document.getElementById('damping').addEventListener('input', event => {
+      damping = Number(event.target.value);
+      document.getElementById('dampingOut').textContent = damping.toFixed(3);
+    });
+    document.getElementById('air').addEventListener('input', event => {
+      airDrag = Number(event.target.value);
+      document.getElementById('airOut').textContent = airDrag.toFixed(3);
+    });
+    document.getElementById('linkLength').addEventListener('input', event => {
+      physicalLength = Number(event.target.value);
+      document.getElementById('linkOut').textContent = physicalLength.toFixed(2) + ' m';
+      trail = [];
+    });
+    document.getElementById('springK').addEventListener('input', event => {
+      springConstant = Number(event.target.value);
+      document.getElementById('springOut').textContent = springConstant.toFixed(0) + ' N/m';
+    });
+    releaseBtn.addEventListener('click', () => {
+      if (!running) {
+        running = true;
+        caught = false;
+        initialEnergy = calculateMechanicalEnergy();
+        elapsedTime = 0;
+        forceHistory = [];
+        statusEl.textContent = 'RUNNING';
+        releaseBtn.textContent = 'Reset';
+        hintEl.textContent = 'Watch the force and energy exchange.';
+      } else {
+        reset(false);
+      }
+    });
+
+    document.querySelectorAll('.tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(item => item.classList.remove('active'));
+        tab.classList.add('active');
+        view = tab.dataset.view;
+        if (view === 'triple') {
+          theta = -0.72;
+          theta2 = 0.68;
+          theta3 = -0.48;
+          springRadius = physicalLength;
+          springVelocity = 0;
+          pivotSpringRadius = physicalLength;
+          pivotSpringVelocity = 0;
+          omega = 0.22;
+          omega2 = 0;
+          omega3 = 0;
+          running = false;
+          trail = [];
+          elapsedTime = 0;
+          forceHistory = [];
+          statusEl.textContent = 'READY';
+          releaseBtn.textContent = 'Release';
+          goalChip.style.display = 'none';
+          tensionLabel.textContent = 'Spring Fs';
+          hintEl.textContent = 'Drag any bob; the third link acts as a spring.';
+          document.querySelectorAll('.equation')[0].innerHTML = '<span><i>Fₛ₁</i> = −<i>k</i>x₁, &nbsp; <i>Fₛ₃</i> = −<i>k</i>x₃, &nbsp; rigid link 2</span>';
+          document.querySelectorAll('.equation')[1].innerHTML = '<span><i>L</i> = T − V − ½<i>k</i>(x₁² + x₃²)</span>';
+        } else if (view === 'double') {
+          theta = -0.72;
+          theta2 = 0.68;
+        } else if (view === 'spring') {
+          theta = -0.72;
+          theta2 = 0.68;
+          omega = 0.35;
+          springRadius = physicalLength;
+          springVelocity = 0;
+          running = false;
+          trail = [];
+          elapsedTime = 0;
+          forceHistory = [];
+          statusEl.textContent = 'READY';
+          releaseBtn.textContent = 'Release';
+          goalChip.style.display = 'none';
+          tensionLabel.textContent = 'Spring Fs';
+          hintEl.textContent = 'Drag the spring-bob to stretch or compress, then release.';
+          document.querySelectorAll('.equation')[0].innerHTML = '<span><i>Fₛ</i> = −<i>k</i>(<i>r</i>−<i>L₀</i>), &nbsp; <i>T</i>₁ = rigid link</span>';
+          document.querySelectorAll('.equation')[1].innerHTML = '<span><i>θ̈</i>₁ = coupled gravity, &nbsp; <i>θ̈</i>₂ = −(<i>g/r</i>) sin θ₂ − 2(<i>ṙ/r</i>)<i>θ̇</i>₂</span>';
+        } else {
+          theta = -0.82;
+          theta2 = 0.72;
+          omega = 0;
+          omega2 = 0;
+          omega3 = 0;
+          running = false;
+          trail = [];
+          elapsedTime = 0;
+          forceHistory = [];
+          releaseBtn.textContent = 'Release';
+          goalChip.style.display = 'block';
+          tensionLabel.textContent = 'Tension T';
+          document.querySelectorAll('.equation')[0].innerHTML = '<span><i>mℓθ̈</i> = −<i>mg</i> sin θ − <i>bθ̇</i> − <i>cθ̇|θ̇|</i></span>';
+          document.querySelectorAll('.equation')[1].innerHTML = '<span><i>L</i> = T − V = <span class="green">½mℓ²θ̇²</span> − <span class="orange">mgℓ(1−cosθ)</span></span>';
+          statusEl.textContent = 'READY';
+          hintEl.textContent = 'Drag the bob, then release it to build a path.';
+        }
+      });
+    });
+
+    function reset(randomize = false) {
+      running = false;
+      omega = 0;
+      omega2 = 0;
+      omega3 = 0;
+      caught = false;
+      trail = [];
+      elapsedTime = 0;
+      forceHistory = [];
+      if (view === 'double') {
+        theta = -0.72;
+        theta2 = 0.68;
+      } else if (view === 'triple') {
+        theta = -0.72;
+        theta2 = 0.68;
+        theta3 = -0.48;
+        pivotSpringRadius = physicalLength;
+        pivotSpringVelocity = 0;
+        springRadius = physicalLength;
+        springVelocity = 0;
+        springRadius = physicalLength;
+        springVelocity = 0;
+        omega = 0.22;
+        omega2 = 0;
+        omega3 = 0;
+      } else {
+        theta = randomize ? (challenge % 2 === 0 ? -0.82 : 0.82) : -0.82;
+        theta2 = 0.72;
+      }
+      statusEl.textContent = 'READY';
+      releaseBtn.textContent = 'Release';
+      hintEl.textContent = 'Drag the bob, then release it to build a path.';
+    }
+
+    function nextChallenge() {
+      score += 100;
+      scoreEl.textContent = score;
+      challenge = (challenge + 1) % 3;
+      targetTheta = challengeTargets[challenge];
+      targetTheta2 = [-0.95, 0.92, -0.62][challenge];
+      dots.forEach((dot, i) => dot.classList.toggle('active', i === challenge));
+      if (challenge === 0) targetTheta = challengeTargets[0];
+      statusEl.textContent = 'CAUGHT';
+      hintEl.textContent = challenge === 2
+        ? 'Final target: turn the motion into an orbit.'
+        : 'Target acquired. New angle unlocked.';
+      setTimeout(() => reset(false), 650);
+    }
+
+    function tripleKinetic() {
+      const angles = [theta, theta2, theta3];
+      const speeds = [omega, omega2, omega3];
+      const lengthSegment = physicalLength * 0.62;
+      let x = 0;
+      let y = 0;
+      let vx = 0;
+      let vy = 0;
+      let kinetic = 0;
+      for (let i = 0; i < 3; i++) {
+        vx += lengthSegment * speeds[i] * Math.cos(angles[i]);
+        vy -= lengthSegment * speeds[i] * Math.sin(angles[i]);
+        x += lengthSegment * Math.sin(angles[i]);
+        y += lengthSegment * Math.cos(angles[i]);
+        kinetic += 0.5 * vx * vx + 0.5 * vy * vy;
+      }
+      return kinetic;
+    }
+
+    function tripleMassMatrix(angles) {
+      const L = physicalLength * 0.62;
+      const matrix = [[0,0,0],[0,0,0],[0,0,0]];
+      for (let i = 0; i < 3; i++) {
+        for (let j = 0; j < 3; j++) {
+          let sum = 0;
+          for (let k = Math.max(i, j); k < 3; k++) sum += 1;
+          matrix[i][j] = sum * L * L * Math.cos(angles[i] - angles[j]);
+        }
+      }
+      return matrix;
+    }
+
+    function triplePotential(angles) {
+      const L = physicalLength * 0.62;
+      let potential = 0;
+      for (let i = 0; i < 3; i++) {
+        potential += (3 - i) * gravity * L * (1 - Math.cos(angles[i]));
+      }
+      return potential;
+    }
+
+    function gradient(functionToEvaluate, angles) {
+      const epsilon = 0.0001;
+      return [0,1,2].map(i => {
+        const plus = angles.slice();
+        const minus = angles.slice();
+        plus[i] += epsilon;
+        minus[i] -= epsilon;
+        return (functionToEvaluate(plus) - functionToEvaluate(minus)) / (2 * epsilon);
+      });
+    }
+
+    function solve3(matrix, vector) {
+      const a = matrix.map(row => row.slice());
+      const b = vector.slice();
+      for (let i = 0; i < 3; i++) {
+        let pivotRow = i;
+        for (let r = i + 1; r < 3; r++) {
+          if (Math.abs(a[r][i]) > Math.abs(a[pivotRow][i])) pivotRow = r;
+        }
+        [a[i], a[pivotRow]] = [a[pivotRow], a[i]];
+        [b[i], b[pivotRow]] = [b[pivotRow], b[i]];
+        const pivot = a[i][i] || 1e-9;
+        for (let c = i; c < 3; c++) a[i][c] /= pivot;
+        b[i] /= pivot;
+        for (let r = 0; r < 3; r++) {
+          if (r === i) continue;
+          const factor = a[r][i];
+          for (let c = i; c < 3; c++) a[r][c] -= factor * a[i][c];
+          b[r] -= factor * b[i];
+        }
+      }
+      return b;
+    }
+
+    function update(dt) {
+      if (!running) return;
+      elapsedTime += dt;
+      if (view === 'triple') {
+        const angles = [theta, theta2, theta3];
+        const speeds = [omega, omega2, omega3];
+        const mass = tripleMassMatrix(angles);
+        const thetaGradientT = gradient(candidate => {
+          const oldAngles = [theta, theta2, theta3];
+          [theta, theta2, theta3] = candidate;
+          const value = tripleKinetic();
+          [theta, theta2, theta3] = oldAngles;
+          return value;
+        }, angles);
+        const thetaGradientV = gradient(triplePotential, angles);
+        const epsilon = 0.0001;
+        const massPlus = tripleMassMatrix(angles.map((angle, i) => angle + epsilon * speeds[i]));
+        const massMinus = tripleMassMatrix(angles.map((angle, i) => angle - epsilon * speeds[i]));
+        const mdotOmega = [0,1,2].map(i =>
+          speeds.reduce((sum, speed, j) =>
+            sum + ((massPlus[i][j] - massMinus[i][j]) / (2 * epsilon)) * speed,
+          0)
+        );
+        const right = [0,1,2].map(i =>
+          thetaGradientT[i] - thetaGradientV[i] - mdotOmega[i]
+        );
+        const accelerations = solve3(mass, right);
+        accelerations.forEach((acceleration, i) => {
+          accelerations[i] -= damping * speeds[i] + airDrag * speeds[i] * Math.abs(speeds[i]);
+        });
+        omega += accelerations[0] * dt;
+        omega2 += accelerations[1] * dt;
+        omega3 += accelerations[2] * dt;
+        omega = Math.max(-8, Math.min(8, omega));
+        omega2 = Math.max(-8, Math.min(8, omega2));
+        omega3 = Math.max(-8, Math.min(8, omega3));
+        theta += omega * dt;
+        theta2 += omega2 * dt;
+        theta3 += omega3 * dt;
+        const pivotExtension = pivotSpringRadius - physicalLength;
+        const pivotRadialAcceleration = pivotSpringRadius * omega * omega
+          - gravity * Math.cos(theta)
+          - springConstant * pivotExtension
+          - damping * pivotSpringVelocity
+          - airDrag * pivotSpringVelocity * Math.abs(pivotSpringVelocity);
+        pivotSpringVelocity += pivotRadialAcceleration * dt;
+        pivotSpringRadius += pivotSpringVelocity * dt;
+        if (pivotSpringRadius < 1.05) {
+          pivotSpringRadius = 1.05;
+          pivotSpringVelocity = Math.abs(pivotSpringVelocity) * 0.35;
+        } else if (pivotSpringRadius > 2.8) {
+          pivotSpringRadius = 2.8;
+          pivotSpringVelocity = -Math.abs(pivotSpringVelocity) * 0.35;
+        }
+        const extension = springRadius - physicalLength;
+        const radialAcceleration = springRadius * omega3 * omega3
+          - gravity * Math.cos(theta3)
+          - springConstant * extension
+          - damping * springVelocity
+          - airDrag * springVelocity * Math.abs(springVelocity);
+        springVelocity += radialAcceleration * dt;
+        springRadius += springVelocity * dt;
+        if (springRadius < 1.05) {
+          springRadius = 1.05;
+          springVelocity = Math.abs(springVelocity) * 0.35;
+        } else if (springRadius > 2.8) {
+          springRadius = 2.8;
+          springVelocity = -Math.abs(springVelocity) * 0.35;
+        }
+      } else if (view === 'double') {
+        const m1 = 1;
+        const m2 = 1;
+        const l1 = physicalLength;
+        const l2 = physicalLength;
+        const g = gravity;
+        const delta = theta - theta2;
+        const denominator1 = l1 * (2 * m1 + m2 - m2 * Math.cos(2 * theta - 2 * theta2));
+        let acceleration1 = (
+          -g * (2 * m1 + m2) * Math.sin(theta)
+          - m2 * g * Math.sin(theta - 2 * theta2)
+          - 2 * Math.sin(delta) * m2 * (
+            omega2 * omega2 * l2 + omega * omega * l1 * Math.cos(delta)
+          )
+        ) / denominator1;
+        const denominator2 = l2 * (2 * m1 + m2 - m2 * Math.cos(2 * theta - 2 * theta2));
+        let acceleration2 = (
+          2 * Math.sin(delta) * (
+            omega * omega * l1 * (m1 + m2)
+            + g * (m1 + m2) * Math.cos(theta)
+            + omega2 * omega2 * l2 * m2 * Math.cos(delta)
+          )
+        ) / denominator2;
+        acceleration1 -= damping * omega + airDrag * omega * Math.abs(omega);
+        acceleration2 -= damping * omega2 + airDrag * omega2 * Math.abs(omega2);
+        omega += acceleration1 * dt;
+        omega2 += acceleration2 * dt;
+        theta += omega * dt;
+        theta2 += omega2 * dt;
+      } else if (view === 'spring') {
+        const r = springRadius;
+        const extension = r - physicalLength;
+        const radialAcceleration = r * omega * omega
+          - gravity * Math.cos(theta)
+          - (springConstant / 1) * extension
+          - damping * springVelocity
+          - airDrag * springVelocity * Math.abs(springVelocity);
+        const firstAngularAcceleration = -(gravity / (physicalLength * 0.62)) * Math.sin(theta)
+          - damping * omega
+          - airDrag * omega * Math.abs(omega);
+        const secondAngularAcceleration = -(gravity / r) * Math.sin(theta2)
+          - 2 * springVelocity * omega2 / r
+          - damping * omega2
+          - airDrag * omega2 * Math.abs(omega2);
+        springVelocity += radialAcceleration * dt;
+        omega += firstAngularAcceleration * dt;
+        omega2 += secondAngularAcceleration * dt;
+        springRadius += springVelocity * dt;
+        if (springRadius < 1.05) {
+          springRadius = 1.05;
+          springVelocity = Math.abs(springVelocity) * 0.35;
+        } else if (springRadius > 2.8) {
+          springRadius = 2.8;
+          springVelocity = -Math.abs(springVelocity) * 0.35;
+        }
+        theta += omega * dt;
+        theta2 += omega2 * dt;
+      } else {
+        // Linear and quadratic angular drag model air resistance.
+        const acceleration = -(gravity / physicalLength) * Math.sin(theta)
+          - damping * omega
+          - airDrag * omega * Math.abs(omega);
+        omega += acceleration * dt;
+        theta += omega * dt;
+      }
+      if (trail.length === 0 || Math.abs(theta - trail[trail.length - 1].theta) > 0.012) {
+        trail.push({ theta, x: bobPosition().x, y: bobPosition().y });
+        if (trail.length > 110) trail.shift();
+      }
+
+      const bob = bobPosition();
+      const target = targetPosition();
+      // The double-pendulum mode is a free experiment. Target capture is only
+      // used by the single-pendulum challenge, where the target is unambiguous.
+      if (view !== 'double' && view !== 'spring' && view !== 'triple' && !caught && Math.hypot(bob.x - target.x, bob.y - target.y) < 28) {
+        caught = true;
+        nextChallenge();
+      }
+    }
+
+    function drawArrow(fromX, fromY, toX, toY, color, label = '') {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(fromX, fromY);
+      ctx.lineTo(toX, toY);
+      ctx.stroke();
+      const angle = Math.atan2(toY - fromY, toX - fromX);
+      ctx.beginPath();
+      ctx.moveTo(toX, toY);
+      ctx.lineTo(toX - 8 * Math.cos(angle - 0.55), toY - 8 * Math.sin(angle - 0.55));
+      ctx.lineTo(toX - 8 * Math.cos(angle + 0.55), toY - 8 * Math.sin(angle + 0.55));
+      ctx.closePath();
+      ctx.fill();
+      if (label) {
+        ctx.fillStyle = color;
+        ctx.font = '800 9px Inter, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, toX + 7, toY);
+      }
+      ctx.restore();
+    }
+
+    function drawGrid() {
+      ctx.fillStyle = '#faf8ef';
+      ctx.fillRect(0, 0, width, height);
+      ctx.strokeStyle = 'rgba(58,67,63,.055)';
+      ctx.lineWidth = 1;
+      for (let x = 40; x < width; x += 40) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke();
+      }
+      for (let y = 40; y < height; y += 40) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke();
+      }
+      ctx.strokeStyle = 'rgba(58,67,63,.12)';
+      ctx.beginPath();
+      ctx.moveTo(pivot.x, pivot.y - 22);
+      ctx.lineTo(pivot.x, pivot.y + length + 38);
+      ctx.stroke();
+    }
+
+    function drawTarget() {
+      const target = targetPosition();
+      ctx.save();
+      ctx.translate(target.x, target.y);
+      ctx.strokeStyle = '#e66a3c';
+      ctx.fillStyle = 'rgba(230,106,60,.12)';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, 0, 20, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = 'rgba(230,106,60,.42)';
+      ctx.beginPath(); ctx.arc(0, 0, 27 + Math.sin(performance.now() / 240) * 3, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawTrail() {
+      if (trail.length < 2) return;
+      ctx.save();
+      ctx.setLineDash([6, 7]);
+      ctx.strokeStyle = '#1b6f63';
+      ctx.globalAlpha = 0.48;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      trail.forEach((point, i) => i === 0 ? ctx.moveTo(point.x, point.y) : ctx.lineTo(point.x, point.y));
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawForceSet(position, anchor, angle, angularVelocity) {
+      if (view === 'energy') return;
+
+      const unitX = (anchor.x - position.x) / Math.max(1, Math.hypot(anchor.x - position.x, anchor.y - position.y));
+      const unitY = (anchor.y - position.y) / Math.max(1, Math.hypot(anchor.x - position.x, anchor.y - position.y));
+      const tangentX = -Math.cos(angle);
+      const tangentY = Math.sin(angle);
+      const gravityScale = 46;
+      const tensionScale = 38;
+      const dragScale = Math.max(-32, Math.min(32, -angularVelocity * 15));
+
+      drawArrow(position.x, position.y, position.x, position.y + gravityScale, '#26302d', 'W');
+      drawArrow(position.x, position.y, position.x + unitX * tensionScale, position.y + unitY * tensionScale, '#1b6f63', 'T');
+      if (Math.abs(dragScale) > 2) {
+        drawArrow(
+          position.x,
+          position.y,
+          position.x + tangentX * dragScale,
+          position.y + tangentY * dragScale,
+          '#e66a3c',
+          'R'
+        );
+      }
+    }
+
+    function drawPendulum() {
+      const bob = bobPosition();
+
+      if (view === 'triple') {
+        const first = firstBobPosition();
+        const second = secondBobPosition();
+        const third = thirdBobPosition();
+        ctx.strokeStyle = '#5e6965';
+        ctx.lineWidth = 5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(first.x, first.y);
+        ctx.lineTo(second.x, second.y);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#68736f';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(pivot.x, pivot.y);
+        const pivotDx = first.x - pivot.x;
+        const pivotDy = first.y - pivot.y;
+        const pivotLength = Math.hypot(pivotDx, pivotDy) || 1;
+        const pivotPx = -pivotDy / pivotLength;
+        const pivotPy = pivotDx / pivotLength;
+        for (let i = 1; i <= 16; i++) {
+          const t = i / 16;
+          const amplitude = i % 2 === 0 ? 7 : -7;
+          ctx.lineTo(
+            pivot.x + pivotDx * t + pivotPx * amplitude * Math.sin(Math.PI * t),
+            pivot.y + pivotDy * t + pivotPy * amplitude * Math.sin(Math.PI * t)
+          );
+        }
+        ctx.lineTo(first.x, first.y);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#68736f';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(second.x, second.y);
+        const springDx = third.x - second.x;
+        const springDy = third.y - second.y;
+        const springLength = Math.hypot(springDx, springDy) || 1;
+        const springUx = springDx / springLength;
+        const springUy = springDy / springLength;
+        const springPx = -springUy;
+        const springPy = springUx;
+        for (let i = 1; i <= 16; i++) {
+          const t = i / 16;
+          const amplitude = i % 2 === 0 ? 7 : -7;
+          const px = second.x + springDx * t + springPx * amplitude * Math.sin(Math.PI * t);
+          const py = second.y + springDy * t + springPy * amplitude * Math.sin(Math.PI * t);
+          ctx.lineTo(px, py);
+        }
+        ctx.lineTo(third.x, third.y);
+        ctx.stroke();
+
+        ctx.fillStyle = '#26302d';
+        ctx.beginPath(); ctx.arc(pivot.x, pivot.y, 9, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#faf8ef';
+        ctx.beginPath(); ctx.arc(pivot.x, pivot.y, 3.5, 0, Math.PI * 2); ctx.fill();
+
+        [first, second, third].forEach((position, index) => {
+          ctx.save();
+          ctx.shadowColor = 'rgba(27,111,99,.18)';
+          ctx.shadowBlur = 14;
+          ctx.fillStyle = index === 2 ? '#e66a3c' : index === 1 ? '#8ba69e' : '#1b6f63';
+          ctx.beginPath(); ctx.arc(position.x, position.y, index === 2 ? 17 : 15, 0, Math.PI * 2); ctx.fill();
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = '#f3efe2';
+          ctx.beginPath(); ctx.arc(position.x - 4, position.y - 5, 4.5, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        });
+
+        ctx.fillStyle = '#68736f';
+        ctx.font = '700 11px Inter, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('θ₁ = ' + (theta * 180 / Math.PI).toFixed(1) + '°', 18, height - 58);
+        ctx.fillText('θ₂ = ' + (theta2 * 180 / Math.PI).toFixed(1) + '°', 18, height - 38);
+        ctx.fillText('θ₃ = ' + (theta3 * 180 / Math.PI).toFixed(1) + '°', 18, height - 18);
+        ctx.fillText('x₁ = ' + (pivotSpringRadius - physicalLength).toFixed(2) + ' m', width - 150, height - 38);
+        ctx.fillText('x₃ = ' + (springRadius - physicalLength).toFixed(2) + ' m', width - 150, height - 18);
+        ctx.fillText('Fₛ₁ = ' + (-springConstant * (pivotSpringRadius - physicalLength)).toFixed(2) + ' N', width - 150, height + 2);
+        ctx.fillText('Fₛ₃ = ' + (-springConstant * (springRadius - physicalLength)).toFixed(2) + ' N', width - 150, height + 22);
+        if (view !== 'energy') {
+          drawForceSet(first, pivot, theta, omega);
+          drawForceSet(second, first, theta2, omega2);
+          drawForceSet(third, second, theta3, omega3);
+        }
+        return;
+      }
+
+      if (view === 'spring') {
+        const first = firstBobPosition();
+        ctx.strokeStyle = '#5e6965';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(pivot.x, pivot.y);
+        ctx.lineTo(first.x, first.y);
+        ctx.stroke();
+
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        const coils = 8;
+        const dx = bob.x - first.x;
+        const dy = bob.y - first.y;
+        const total = Math.hypot(dx, dy);
+        const ux = dx / total;
+        const uy = dy / total;
+        const px = -uy;
+        const py = ux;
+        ctx.moveTo(first.x, first.y);
+        for (let i = 1; i <= coils * 2; i++) {
+          const t = i / (coils * 2);
+          const amplitude = i % 2 === 0 ? 8 : -8;
+          const x = first.x + (bob.x - first.x) * t + px * amplitude * Math.sin(Math.PI * t);
+          const y = first.y + (bob.y - first.y) * t + py * amplitude * Math.sin(Math.PI * t);
+          ctx.lineTo(x, y);
+        }
+        ctx.lineTo(bob.x, bob.y);
+        ctx.stroke();
+
+        ctx.fillStyle = '#26302d';
+        ctx.beginPath(); ctx.arc(pivot.x, pivot.y, 9, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#faf8ef';
+        ctx.beginPath(); ctx.arc(pivot.x, pivot.y, 3.5, 0, Math.PI * 2); ctx.fill();
+
+        ctx.save();
+        ctx.fillStyle = '#1b6f63';
+        ctx.beginPath(); ctx.arc(first.x, first.y, 15, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+
+        ctx.save();
+        ctx.shadowColor = 'rgba(230,106,60,.18)';
+        ctx.shadowBlur = 14;
+        ctx.fillStyle = '#e66a3c';
+        ctx.beginPath(); ctx.arc(bob.x, bob.y, 18, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+
+        if (view !== 'energy') {
+          drawForceSet(first, pivot, theta, omega);
+          drawForceSet(bob, first, theta2, omega2);
+        }
+        ctx.fillStyle = '#68736f';
+        ctx.font = '700 11px Inter, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('θ₁ = ' + (theta * 180 / Math.PI).toFixed(1) + '°', 18, height - 38);
+        ctx.fillText('θ₂ = ' + (theta2 * 180 / Math.PI).toFixed(1) + '°', 18, height - 18);
+        ctx.fillText('x = ' + (springRadius - physicalLength).toFixed(2) + ' m', 18, height + 2);
+        ctx.fillText('Fₛ = ' + (-springConstant * (springRadius - physicalLength)).toFixed(2) + ' N', 18, height + 22);
+        return;
+      }
+
+      if (view === 'double') {
+        const first = firstBobPosition();
+        const second = secondBobPosition();
+
+        ctx.strokeStyle = '#5e6965';
+        ctx.lineWidth = 5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(pivot.x, pivot.y);
+        ctx.lineTo(first.x, first.y);
+        ctx.lineTo(second.x, second.y);
+        ctx.stroke();
+
+        ctx.fillStyle = '#26302d';
+        ctx.beginPath(); ctx.arc(pivot.x, pivot.y, 9, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#faf8ef';
+        ctx.beginPath(); ctx.arc(pivot.x, pivot.y, 3.5, 0, Math.PI * 2); ctx.fill();
+
+        [first, second].forEach((position, index) => {
+          ctx.save();
+          ctx.shadowColor = 'rgba(27,111,99,.18)';
+          ctx.shadowBlur = 14;
+          ctx.fillStyle = index === 1 ? '#e66a3c' : '#1b6f63';
+          ctx.beginPath(); ctx.arc(position.x, position.y, index === 1 ? 17 : 15, 0, Math.PI * 2); ctx.fill();
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = '#f3efe2';
+          ctx.beginPath(); ctx.arc(position.x - 4, position.y - 5, 4.5, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        });
+
+        ctx.fillStyle = '#68736f';
+        ctx.font = '700 11px Inter, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('θ₁ = ' + (theta * 180 / Math.PI).toFixed(1) + '°', 18, height - 38);
+        ctx.fillText('θ₂ = ' + (theta2 * 180 / Math.PI).toFixed(1) + '°', 18, height - 18);
+
+        if (view !== 'energy') {
+          drawForceSet(first, pivot, theta, omega);
+          drawForceSet(second, first, theta2, omega2);
+        }
+        return;
+      }
+
+      ctx.strokeStyle = '#5e6965';
+      ctx.lineWidth = 5;
+      ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(pivot.x, pivot.y); ctx.lineTo(bob.x, bob.y); ctx.stroke();
+
+      ctx.fillStyle = '#26302d';
+      ctx.beginPath(); ctx.arc(pivot.x, pivot.y, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#faf8ef';
+      ctx.beginPath(); ctx.arc(pivot.x, pivot.y, 3.5, 0, Math.PI * 2); ctx.fill();
+
+      if (view !== 'energy') {
+        drawForceSet(bob, pivot, theta, omega);
+      }
+
+      ctx.save();
+      ctx.shadowColor = 'rgba(27,111,99,.18)';
+      ctx.shadowBlur = 14;
+      ctx.fillStyle = '#1b6f63';
+      ctx.beginPath(); ctx.arc(bob.x, bob.y, 18, 0, Math.PI * 2); ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#b9ddd4';
+      ctx.beginPath(); ctx.arc(bob.x - 5, bob.y - 6, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      ctx.fillStyle = '#68736f';
+      ctx.font = '700 10px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('θ = ' + (theta * 180 / Math.PI).toFixed(1) + '°', bob.x, bob.y + 38);
+    }
+
+    function calculateForces() {
+      const m = 1;
+      const weight = m * gravity;
+      let tension;
+      let drag;
+
+      if (view === 'triple') {
+        const pivotForce = springConstant * (pivotSpringRadius - physicalLength);
+        const endForce = springConstant * (springRadius - physicalLength);
+        tension = Math.abs(pivotForce) + Math.abs(endForce);
+        drag = Math.abs(damping * pivotSpringVelocity + airDrag * pivotSpringVelocity * Math.abs(pivotSpringVelocity))
+          + Math.abs(damping * springVelocity + airDrag * springVelocity * Math.abs(springVelocity));
+      } else if (view === 'spring') {
+        const extension = springRadius - physicalLength;
+        tension = Math.abs(springConstant * extension);
+        const resistance = damping * springVelocity + airDrag * springVelocity * Math.abs(springVelocity);
+        drag = Math.abs(resistance);
+      } else if (view === 'double') {
+        const tension1 = m * gravity * Math.cos(theta) + 2 * m * physicalLength * omega * omega;
+        const tension2 = m * gravity * Math.cos(theta2) + m * physicalLength * omega2 * omega2;
+        tension = Math.abs(tension1) + Math.abs(tension2);
+        const resistance1 = damping * omega + airDrag * omega * Math.abs(omega);
+        const resistance2 = damping * omega2 + airDrag * omega2 * Math.abs(omega2);
+        drag = m * physicalLength * (Math.abs(resistance1) + Math.abs(resistance2));
+      } else {
+        tension = m * gravity * Math.cos(theta) + m * physicalLength * omega * omega;
+        const resistance = damping * omega + airDrag * omega * Math.abs(omega);
+        drag = m * physicalLength * Math.abs(resistance);
+      }
+
+      return {
+        weight: weight,
+        tension: Math.abs(tension),
+        drag: Math.abs(drag)
+      };
+    }
+
+    function drawForceChart() {
+      const rect = forceChart.getBoundingClientRect();
+      const chartDpr = Math.min(window.devicePixelRatio || 1, 2);
+      if (forceChart.width !== Math.round(rect.width * chartDpr) || forceChart.height !== Math.round(rect.height * chartDpr)) {
+        forceChart.width = Math.round(rect.width * chartDpr);
+        forceChart.height = Math.round(rect.height * chartDpr);
+      }
+      forceCtx.setTransform(chartDpr, 0, 0, chartDpr, 0, 0);
+      const w = rect.width;
+      const h = rect.height;
+      forceCtx.clearRect(0, 0, w, h);
+
+      forceCtx.strokeStyle = 'rgba(58,67,63,.09)';
+      forceCtx.lineWidth = 1;
+      for (let i = 1; i < 4; i++) {
+        forceCtx.beginPath();
+        forceCtx.moveTo(0, h * i / 4);
+        forceCtx.lineTo(w, h * i / 4);
+        forceCtx.stroke();
+      }
+
+      if (forceHistory.length < 2) return;
+      const maxForce = Math.max(
+        1,
+        ...forceHistory.flatMap(point => [point.weight, point.tension, point.drag])
+      );
+      const series = [
+        ['weight', '#26302d'],
+        ['tension', '#1b6f63'],
+        ['drag', '#e66a3c']
+      ];
+      series.forEach(([key, color]) => {
+        forceCtx.strokeStyle = color;
+        forceCtx.lineWidth = 1.8;
+        forceCtx.beginPath();
+        forceHistory.forEach((point, i) => {
+          const x = i / (forceHistory.length - 1) * w;
+          const y = h - 8 - (point[key] / maxForce) * (h - 16);
+          if (i === 0) forceCtx.moveTo(x, y);
+          else forceCtx.lineTo(x, y);
+        });
+        forceCtx.stroke();
+      });
+
+      forceCtx.fillStyle = '#68736f';
+      forceCtx.font = '800 8px Inter, sans-serif';
+      forceCtx.textAlign = 'left';
+      forceCtx.fillText('t = ' + elapsedTime.toFixed(1) + ' s', 7, 11);
+      forceCtx.textAlign = 'right';
+      forceCtx.fillText(maxForce.toFixed(1) + ' units', w - 7, 11);
+    }
+
+    function calculateMechanicalEnergy() {
+      const m = 1;
+      const L = physicalLength;
+      let kinetic;
+      let potential;
+      if (view === 'triple') {
+        const L = physicalLength * 0.62;
+        kinetic = 0.5 * L * L * (
+          omega * omega
+          + 4 * omega2 * omega2
+          + 9 * omega3 * omega3
+        ) + 0.5 * pivotSpringVelocity * pivotSpringVelocity + 0.5 * springVelocity * springVelocity;
+        const pivotExtension = pivotSpringRadius - physicalLength;
+        const extension = springRadius - physicalLength;
+        potential = triplePotential([theta, theta2, theta3])
+          + 0.5 * springConstant * pivotExtension * pivotExtension
+          + 0.5 * springConstant * extension * extension;
+      } else if (view === 'spring') {
+        const r = springRadius;
+        const l1 = L * 0.62;
+        kinetic = 0.5 * m * l1 * l1 * omega * omega
+          + 0.5 * m * (springVelocity * springVelocity + r * r * omega2 * omega2);
+        const extension = r - physicalLength;
+        potential = m * gravity * l1 * (1 - Math.cos(theta))
+          + m * gravity * r * (1 - Math.cos(theta2))
+          + 0.5 * springConstant * extension * extension;
+      } else if (view === 'double') {
+        kinetic = 0.5 * m * L * L * omega * omega
+          + 0.5 * m * L * L * omega2 * omega2
+          + m * L * L * omega * omega2 * Math.cos(theta - theta2);
+        potential = m * gravity * L * (2 - Math.cos(theta) - Math.cos(theta2));
+      } else {
+        kinetic = 0.5 * m * L * L * omega * omega;
+        potential = m * gravity * L * (1 - Math.cos(theta));
+      }
+      return kinetic + potential;
+    }
+
+    function updateMeters() {
+      const m = 1;
+      const L = physicalLength;
+      let kinetic;
+      let potential;
+      if (view === 'triple') {
+        const segment = physicalLength * 0.62;
+        kinetic = 0.5 * segment * segment * (
+          omega * omega
+          + 4 * omega2 * omega2
+          + 9 * omega3 * omega3
+        ) + 0.5 * pivotSpringVelocity * pivotSpringVelocity + 0.5 * springVelocity * springVelocity;
+        const pivotExtension = pivotSpringRadius - physicalLength;
+        const extension = springRadius - physicalLength;
+        potential = triplePotential([theta, theta2, theta3])
+          + 0.5 * springConstant * pivotExtension * pivotExtension
+          + 0.5 * springConstant * extension * extension;
+      } else if (view === 'spring') {
+        const r = springRadius;
+        const l1 = L * 0.62;
+        kinetic = 0.5 * m * l1 * l1 * omega * omega
+          + 0.5 * m * (springVelocity * springVelocity + r * r * omega2 * omega2);
+        const extension = r - physicalLength;
+        potential = m * gravity * l1 * (1 - Math.cos(theta))
+          + m * gravity * r * (1 - Math.cos(theta2))
+          + 0.5 * springConstant * extension * extension;
+      } else if (view === 'double') {
+        kinetic = 0.5 * m * L * L * omega * omega
+          + 0.5 * m * L * L * omega2 * omega2
+          + m * L * L * omega * omega2 * Math.cos(theta - theta2);
+        potential = m * gravity * L * (2 - Math.cos(theta) - Math.cos(theta2));
+      } else {
+        kinetic = 0.5 * m * L * L * omega * omega;
+        potential = m * gravity * L * (1 - Math.cos(theta));
+      }
+      const lost = Math.max(0, initialEnergy - (kinetic + potential));
+      const maxEnergy = 12.8;
+      kineticEl.textContent = kinetic.toFixed(2) + ' J';
+      potentialEl.textContent = potential.toFixed(2) + ' J';
+      lostEl.textContent = lost.toFixed(2) + ' J';
+      keBar.style.width = Math.min(100, kinetic / maxEnergy * 100) + '%';
+      peBar.style.width = Math.min(100, potential / maxEnergy * 100) + '%';
+      lostBar.style.width = Math.min(100, lost / maxEnergy * 100) + '%';
+
+      const forces = calculateForces();
+      weightForceEl.textContent = forces.weight.toFixed(2) + ' N';
+      tensionForceEl.textContent = forces.tension.toFixed(2) + ' N';
+      dragForceEl.textContent = forces.drag.toFixed(3) + ' N';
+
+      if (elapsedTime - lastForceSample >= 0.1) {
+        forceHistory.push(forces);
+        if (forceHistory.length > 120) forceHistory.shift();
+        lastForceSample = elapsedTime;
+      }
+      drawForceChart();
+    }
+
+    function frame(now) {
+      const dt = Math.min((now - lastTime) / 1000, 0.032);
+      lastTime = now;
+      update(dt);
+      drawGrid();
+      if (view !== 'double' && view !== 'spring' && view !== 'triple') drawTarget();
+      if (view !== 'force') drawTrail();
+      drawPendulum();
+      updateMeters();
+      requestAnimationFrame(frame);
+    }
+
+    window.addEventListener('resize', resize);
+    resize();
+    releaseBtn.textContent = 'Release';
+    reset(false);
+    requestAnimationFrame(frame);
+  </script>
+  </script>
+</body>
+</html>
